@@ -1,18 +1,73 @@
 #include <iostream>
+#include <string>
+
+#ifdef _WIN32
 #include <windows.h>
+#else
+#include <sys/ioctl.h>
+#include <unistd.h>
+#endif
+
 using namespace std;
+
+pair<int, int> getTerminalSize()
+{
+#ifdef _WIN32
+    HANDLE hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
+    CONSOLE_SCREEN_BUFFER_INFO csbi;
+    if (GetConsoleScreenBufferInfo(hConsole, &csbi))
+    {
+        int cols = csbi.srWindow.Right - csbi.srWindow.Left + 1;
+        int rows = csbi.srWindow.Bottom - csbi.srWindow.Top + 1;
+        return {cols, rows};
+    }
+    return {80, 24};
+#else
+    struct winsize w {};
+    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &w) == 0 && w.ws_col > 0 && w.ws_row > 0)
+    {
+        return {static_cast<int>(w.ws_col), static_cast<int>(w.ws_row)};
+    }
+    return {80, 24};
+#endif
+}
+
+void clearScreen()
+{
+#ifdef _WIN32
+    system("cls");
+#else
+    cout << "\033[2J\033[H";
+#endif
+}
+
+void printCenteredColored(const string& text, const string& ansiColor)
+{
+    auto [cols, rows] = getTerminalSize();
+
+    int x = (cols - static_cast<int>(text.length())) / 2;
+    int y = rows / 2;
+
+    if (x < 0) x = 0;
+    if (y < 0) y = 0;
+
+    cout << "\033[" << (y + 1) << ";" << (x + 1) << "H"
+         << ansiColor << text << "\033[0m" << endl;
+}
 
 void task1(int b, int d)
 {
-    cout << "\nSum of the second and fourth numbers: " << b + d << endl;
+    int sum = b + d;
+    string msg = "Сума другого та четвертого чисел: " + to_string(sum);
+    printCenteredColored(msg, "\033[44;93m");
 }
 
 void task2(int a, int b, int c, int d)
 {
-    int x[4] = {a, b, c, d};
+    int arr[4] = {a, b, c, d};
 
-    int min1 = x[0];
-    int min2 = x[1];
+    int min1 = arr[0];
+    int min2 = arr[1];
 
     if (min1 > min2)
     {
@@ -21,43 +76,53 @@ void task2(int a, int b, int c, int d)
 
     for (int i = 2; i < 4; i++)
     {
-        if (x[i] < min1)
+        if (arr[i] < min1)
         {
             min2 = min1;
-            min1 = x[i];
+            min1 = arr[i];
         }
-        else if (x[i] < min2)
+        else if (arr[i] < min2)
         {
-            min2 = x[i];
+            min2 = arr[i];
         }
     }
 
-    int result = (min1 - min2) * (min1 - min2);
-
-    cout << "\nSquare of the difference of the two smallest numbers: "
-         << result << endl;
+    int diff = min1 - min2;
+    int sqDiff = diff * diff;
+    string msg = "Квадрат різниці двох менших чисел: " + to_string(sqDiff);
+    printCenteredColored(msg, "\033[42;97m");
 }
 
 int main()
 {
+#ifdef _WIN32
     SetConsoleOutputCP(65001);
+#endif
 
     int a, b, c, d;
     int choice;
 
-    cout << "Enter four natural numbers: ";
-    cin >> a >> b >> c >> d;
+    cout << "Введіть чотири натуральних числа: ";
+    if (!(cin >> a >> b >> c >> d))
+    {
+        cout << "Помилка введення чисел." << endl;
+        return 1;
+    }
 
-    cout << "\n========== MENU ==========" << endl;
-    cout << "1 - First task" << endl;
-    cout << "2 - Second task" << endl;
-    cout << "0 - Exit" << endl;
-    cout << "==========================" << endl;
+    cout << "\n========== МЕНЮ ==========" << endl;
+    cout << "1 - Сума 2-го та 4-го чисел" << endl;
+    cout << "2 - Квадрат різниці двох найменших чисел" << endl;
+    cout << "0 - Вихід" << endl;
+    cout << "============================" << endl;
+    cout << "Ваш вибір: ";
 
-    cout << "Choose: ";
-    cin >> choice;
+    if (!(cin >> choice))
+    {
+        cout << "Некоректний вибір." << endl;
+        return 1;
+    }
 
-    system("cls");
+    clearScreen();
 
     if (choice == 1)
     {
@@ -69,7 +134,7 @@ int main()
     }
     else
     {
-        cout << "Program finished." << endl;
+        printCenteredColored("Роботу програми завершено.", "\033[41;97m");
     }
 
     return 0;
