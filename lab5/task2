@@ -4,19 +4,28 @@ using namespace std;
 int main()
 {
     int n;
-    int sum = 0;
+    long long product = 1; // 1. Починаємо з 1, а не з 0
 
     cout << "Enter n: ";
     cin >> n;
 
+    if (n < 0)
+    {
+        cout << "Factorial is not defined for negative numbers." << endl;
+        return 0;
+    }
+
     do
     {
-        sum += n;
+        if (n > 0) // Захист для випадку n = 0 (оскільки 0! = 1)
+        {
+            product *= n; // 2. Множимо замість додавання
+        }
         n--;
     }
     while (n > 0);
 
-    cout << "\nSum = " << sum << endl;
+    cout << "\nProduct = " << product << endl;
 
     return 0;
 }
